@@ -312,6 +312,15 @@ fn spanish(text: &str) -> &str {
         "Version" => "Versión",
         "Check for Updates" => "Buscar actualizaciones",
         "Offer beta versions" => "Ofrecer versiones beta",
+        "Help improve Service Timer" => "Ayuda a mejorar Service Timer",
+        "Share anonymous usage" => "Compartir datos de uso anónimos",
+        "Send crash reports" => "Enviar informes de errores",
+        "Once a day: the app version, the type of kiosk and which features are used. No names, no services and nothing that identifies this kiosk." => {
+            "Una vez al día: la versión de la app, el tipo de quiosco y las funciones que se usan. Sin nombres, sin servicios y sin nada que identifique este quiosco."
+        }
+        "When the kiosk app fails, send where in the app it happened. Names, services and messages are never included." => {
+            "Cuando la app del quiosco falla, envía en qué parte de la app ocurrió. Nunca incluye nombres, servicios ni mensajes."
+        }
         "The kiosk screen goes away for a moment while the new version starts." => {
             "La pantalla del quiosco se ocultará un momento mientras se inicia la nueva versión."
         }

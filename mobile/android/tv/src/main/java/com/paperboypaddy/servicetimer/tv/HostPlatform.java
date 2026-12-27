@@ -27,10 +27,14 @@ final class HostPlatform {
     private final SecureRandom random = new SecureRandom();
     private final byte[] certificate;
     private final boolean qaPco;
+    private final CrashFile crash;
+    private String reports;
 
     HostPlatform(Context context, boolean qaPco) throws Exception {
         this.context = context.getApplicationContext();
         this.qaPco = BuildConfig.DEBUG && qaPco;
+        crash = new CrashFile(this.context.getNoBackupFilesDir());
+        crash.watch();
         keys = KeyStore.getInstance("AndroidKeyStore");
         keys.load(null);
         if (!keys.containsAlias(TLS_KEY)) {
@@ -118,9 +122,10 @@ final class HostPlatform {
     }
     private JSONObject http(JSONObject args) throws Exception {
         URI uri = URI.create(args.getString("url"));
-        if (!"https".equals(uri.getScheme()) || !"api.planningcenteronline.com".equals(uri.getHost()) ||
-            (uri.getPort() != -1 && uri.getPort() != 443) || uri.getUserInfo() != null || uri.getFragment() != null) throw new IOException();
         String method = args.getString("method");
+        boolean report = method.equals("POST") && uri.toString().equals(reports);
+        if (!report && (!"https".equals(uri.getScheme()) || !"api.planningcenteronline.com".equals(uri.getHost()) ||
+            (uri.getPort() != -1 && uri.getPort() != 443) || uri.getUserInfo() != null || uri.getFragment() != null)) throw new IOException();
         if (!(method.equals("GET") || method.equals("POST"))) throw new IOException();
         HttpsURLConnection connection = (HttpsURLConnection) uri.toURL().openConnection();
         connection.setConnectTimeout(10000); connection.setReadTimeout(20000); connection.setInstanceFollowRedirects(false); connection.setRequestMethod(method);
@@ -146,6 +151,17 @@ final class HostPlatform {
             switch (method) {
                 case "elapsedMs": value = android.os.SystemClock.elapsedRealtime(); break;
                 case "qaPco": value = qaPco; break;
+                case "reports": {
+                    // The bundle names this address once, while it starts.
+                    URI uri = URI.create(a.getString("url"));
+                    if (reports != null || !"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null || uri.getFragment() != null) throw new IOException();
+                    reports = uri.toString();
+                    String found = crash.read();
+                    value = new JSONObject().put("app", "androidtv").put("version", BuildConfig.VERSION_NAME)
+                        .put("system", "Android " + android.os.Build.VERSION.SDK_INT).put("crash", found == null ? JSONObject.NULL : found);
+                    break;
+                }
+                case "reportsClear": crash.clear(); break;
                 case "read": { String data = read(a.getString("name")); if(data!=null) value = new JSONObject(data); break; }
                 case "save": write(a.getString("name"), a.getJSONObject("value").toString()); break;
                 case "remove": file(a.getString("name")).delete(); break;

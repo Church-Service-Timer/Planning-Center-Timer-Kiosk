@@ -10,7 +10,9 @@ public sealed partial class AccountsPage : CardPage
     private static readonly (string Id, string Name)[] Access = [.. Roles, ("none", Strings.NoAccess)];
     private readonly StackPanel list = Group();
     private readonly StackPanel people = Group();
+    private readonly StackPanel reports = Group();
     private string drawnPeople = "";
+    private ReportSettings? drawnReports;
     private string drawn = "";
 
     public AccountsPage(ControlSession session)
@@ -19,6 +21,7 @@ public sealed partial class AccountsPage : CardPage
         Body.Children.Add(list);
         Body.Children.Add(Action(Strings.AddAccount, "", Strings.AddMore, () => EditAsync(null, "operator")));
         Body.Children.Add(people);
+        Body.Children.Add(reports);
     }
 
     public override TimeSpan Every => TimeSpan.FromSeconds(15);
@@ -40,6 +43,39 @@ public sealed partial class AccountsPage : CardPage
                 Ui.Button(Strings.Edit, name, Session.Click(() => EditAsync(name, role))),
                 Ui.Button(Strings.Remove, name, Session.Click(() => RemoveAsync(name))));
         }));
+    }
+
+    public override void Update()
+    {
+        var current = Session.State.Reports;
+        if (current == drawnReports) return;
+        drawnReports = current;
+        reports.Show(current == null ? [] :
+        [
+            Section(Strings.ReportsHeading),
+            Ui.Card(Strings.ShareUsage, Strings.ShareUsageDescription, Toggle(Strings.ShareUsage, "usage", current.Usage)),
+            Ui.Card(Strings.SendCrashes, Strings.SendCrashesDescription, Toggle(Strings.SendCrashes, "crashes", current.Crashes)),
+        ]);
+    }
+
+    private ToggleSwitch Toggle(string name, string setting, bool on)
+    {
+        var control = new ToggleSwitch { IsOn = on, OnContent = Strings.On, OffContent = Strings.Off };
+        AutomationProperties.SetName(control, name);
+        control.Toggled += (_, _) => Session.Attempt(async () =>
+        {
+            try { await Session.Kiosk.PostAsync("reports", new JsonObject { [setting] = control.IsOn }); }
+            catch
+            {
+                // Shows what the kiosk has. It may be out of reach, so this waits for nothing.
+                drawnReports = null;
+                Update();
+                throw;
+            }
+            await Session.RefreshStateAsync();
+            Update();
+        });
+        return control;
     }
 
     /// <summary>Without a list, the kiosk belongs to no church yet.</summary>

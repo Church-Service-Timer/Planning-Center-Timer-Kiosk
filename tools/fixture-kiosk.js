@@ -29,7 +29,7 @@ async function startFixtureKiosk({ port = 0, httpsPort = 0 } = {}) {
       { title: 'Guest speaker', length: 600 }, { title: 'Questions', length: 300 },
     ] },
   } });
-  const kiosk = createKiosk({ pcoBase: `http://127.0.0.1:${mock.port}/services/v2` }).boot();
+  const kiosk = createKiosk({ pcoBase: `http://127.0.0.1:${mock.port}/services/v2`, reports: () => 204 }).boot();
   const server = await listen(kiosk, { port, httpsPort });
   return { base: `http://127.0.0.1:${server.port}`, address: `https://127.0.0.1:${server.httpsPort}`,
     async close() { await server.close(); await mock.close(); } };

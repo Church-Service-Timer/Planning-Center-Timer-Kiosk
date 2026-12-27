@@ -114,6 +114,14 @@ final class AppsUITests: XCTestCase {
     let person = kiosk.staticTexts["Sam Example"].firstMatch
     XCTAssert(person.waitForExistence(timeout: 10))
     picture("settings-accounts-person", kiosk)
+    // Crash reports are off until someone turns them on.
+    XCTAssert(kiosk.staticTexts["Send crash reports"].waitForExistence(timeout: 10))
+    let (usage, crashes) = (kiosk.switches.element(boundBy: 0), kiosk.switches.element(boundBy: 1))
+    XCTAssertEqual("\(usage.value ?? "")", "1")
+    XCTAssertEqual("\(crashes.value ?? "")", "0")
+    crashes.click()
+    let turnedOn = NSPredicate { _, _ in "\(crashes.value ?? "")" == "1" }
+    XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: turnedOn, evaluatedWith: nil)], timeout: 10), .completed)
 
     // Local only: the kiosk's own username and password.
     let remote = launch("Service Timer Remote", ["-AppleInterfaceStyle", "Dark"])

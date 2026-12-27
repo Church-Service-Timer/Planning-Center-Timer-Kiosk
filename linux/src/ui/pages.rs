@@ -789,7 +789,7 @@ fn schedule_text(cron: &str) -> String {
 }
 
 pub fn device(session: &Rc<Session>, extra: &[adw::PreferencesGroup]) -> gtk::Widget {
-    let groups = [television(session), restarts(session), wifi(session), updates(session)];
+    let groups = [television(session), restarts(session), wifi(session), updates(session), reports(session)];
     let all: Vec<_> = extra.iter().chain(&groups).collect();
     view(&page(&all), &[]).upcast()
 }
@@ -1004,6 +1004,34 @@ fn updates(session: &Rc<Session>) -> adw::PreferencesGroup {
             }
         });
     }));
+    group
+}
+
+/// The kiosk offers these only when its reports have somewhere to go.
+fn reports(session: &Rc<Session>) -> adw::PreferencesGroup {
+    let group = group(tr("Help improve Service Timer"));
+    let send = |session: &Rc<Session>, row: &adw::SwitchRow, body: Value| {
+        let own = session.clone();
+        session.attempt(row, async move { own.change("reports", body).await.map(drop) });
+    };
+    let (usage, set_usage) = switch(
+        tr("Share anonymous usage"),
+        tr("Once a day: the app version, the type of kiosk and which features are used. No names, no services and nothing that identifies this kiosk."),
+        clone!(#[strong] session, move |row, on| send(&session, row, json!({ "usage": on }))),
+    );
+    let (crashes, set_crashes) = switch(
+        tr("Send crash reports"),
+        tr("When the kiosk app fails, send where in the app it happened. Names, services and messages are never included."),
+        clone!(#[strong] session, move |row, on| send(&session, row, json!({ "crashes": on }))),
+    );
+    group.add(&usage);
+    group.add(&crashes);
+    session.watch(&group, move |group, session| {
+        let state = session.state();
+        group.set_visible(state["reports"].is_object());
+        set_usage(state["reports"]["usage"] == true);
+        set_crashes(state["reports"]["crashes"] == true);
+    });
     group
 }
 

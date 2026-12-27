@@ -75,6 +75,8 @@ class TimerController extends ChangeNotifier {
   bool Function()? controlsRestricted;
   String role = 'admin';
   bool supportsProduction = false;
+  // Null for anyone but an administrator, and on kiosks that send no reports.
+  ({bool usage, bool crashes})? reports;
   bool get canOperate => role != 'viewer';
   bool get canAdminister => role == 'admin';
   bool get canUseOperatorControls =>
@@ -575,6 +577,7 @@ class TimerController extends ChangeNotifier {
     timer = null;
     role = 'admin';
     supportsProduction = false;
+    reports = null;
     supportsPcoSignIn = false;
     pcoConnected = false;
     kioskPlanningCenter = false;
@@ -861,6 +864,7 @@ class TimerController extends ChangeNotifier {
     _setupToken = null;
     role = 'admin';
     supportsProduction = false;
+    reports = null;
     supportsPcoSignIn = false;
     pcoConnected = false;
     kioskPlanningCenter = false;
@@ -1045,6 +1049,7 @@ class TimerController extends ChangeNotifier {
     await _preferNetwork();
     final response = await _request('state');
     services = jsonList(response['services']);
+    reports = _reports(response['reports']);
     supportsProduction =
         response['capabilities'] is Map &&
         response['capabilities']['productionSuite'] == 1;
@@ -1453,6 +1458,20 @@ class TimerController extends ChangeNotifier {
     return result;
   }
 
+  ({bool usage, bool crashes})? _reports(Object? data) =>
+      canAdminister && data is Map
+      ? (usage: data['usage'] == true, crashes: data['crashes'] == true)
+      : null;
+
+  Future<void> setReports({bool? usage, bool? crashes}) async {
+    if (reports == null || !canAdminister || demoMode) return;
+    await _action(() async {
+      reports = _reports(
+        await _request('reports', body: {'usage': ?usage, 'crashes': ?crashes}),
+      );
+    });
+  }
+
   bool get supportsCues => !demoMode && timer?.automation != null;
 
   Future<CueSettings?> readCues() async {
@@ -1478,7 +1497,8 @@ class TimerController extends ChangeNotifier {
 
   Future<CueSettings?> enableCues(bool enabled) async {
     final status = timer?.automation;
-    if (enabled && (!canSendProductionCommand || status?['configured'] != true)) {
+    if (enabled &&
+        (!canSendProductionCommand || status?['configured'] != true)) {
       return null;
     }
     return _changeCues('cues/enabled', {

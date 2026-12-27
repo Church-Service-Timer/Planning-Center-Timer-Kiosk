@@ -48,6 +48,12 @@ Future<void> _productionHub(BuildContext context, app.TimerController c) async {
                 icon: Icons.manage_accounts_outlined,
                 onTap: () => Navigator.pop(sheet, 'accounts'),
               ),
+            if (c.reports != null)
+              _Option(
+                title: context.tr('Help improve Service Timer'),
+                icon: Icons.volunteer_activism_outlined,
+                onTap: () => Navigator.pop(sheet, 'reports'),
+              ),
             if (c.supportsPcoSignIn && c.canAdminister)
               _Option(
                 title: context.tr(
@@ -122,6 +128,8 @@ Future<void> _productionHub(BuildContext context, app.TimerController c) async {
       await _events(context, c);
     case 'accounts':
       await _accounts(context, c);
+    case 'reports':
+      await _sheet<void>(context, 'Help improve Service Timer', _Reports(c));
     case 'qr':
       await c.showPairingQr();
       if (context.mounted && c.message == null) {
@@ -1433,6 +1441,46 @@ class _RemindersState extends State<_Reminders> {
       ),
     );
   }
+}
+
+class _Reports extends StatelessWidget {
+  const _Reports(this.c);
+  final app.TimerController c;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: c,
+    builder: (context, _) {
+      final reports = c.reports;
+      if (reports == null) return const SizedBox();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.tr('Share anonymous usage')),
+            subtitle: Text(
+              context.tr(
+                'Once a day: the app version, the type of kiosk and which features are used. No names, no services and nothing that identifies this kiosk.',
+              ),
+            ),
+            value: reports.usage,
+            onChanged: (value) => c.setReports(usage: value),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.tr('Send crash reports')),
+            subtitle: Text(
+              context.tr(
+                'When the kiosk app fails, send where in the app it happened. Names, services and messages are never included.',
+              ),
+            ),
+            value: reports.crashes,
+            onChanged: (value) => c.setReports(crashes: value),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class _CompanionSettings extends StatelessWidget {

@@ -13,13 +13,33 @@ function formRequest(path, values) {
   }, Object.entries(values).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&'));
 }
 
+// Test builds never reach the internet. Only they and the tests can change the
+// address: the release apps never set either value.
+function reporting() {
+  const synthetic = !process.env.TV_HOST_RELEASE && bridge.call('qaPco', {}) === true;
+  const url = !process.env.TV_HOST_RELEASE && (globalThis.TVNativeReportsUrl || (synthetic && 'https://reports.invalid/v1')) || require('./reports-url');
+  if (!url) {
+    // Nobody could allow a report, so what a crash left behind goes away.
+    try { bridge.call('reportsClear', {}); } catch { /* The next start tries again. */ }
+    return null;
+  }
+  let about;
+  // The app allows this one address from now on. An app that cannot do that
+  // sends no reports.
+  try { about = bridge.call('reports', { url }); } catch { return null; }
+  return { info: () => about, clear: () => bridge.call('reportsClear', {}), blocks: bridge.blocks(),
+    // Without a fixed name, Android would add the model of the TV.
+    send: async report => synthetic ? 204 : (await bridge.http({ method: 'POST', url,
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'planningcenter-timer-kiosk' }, body: JSON.stringify(report) })).status };
+}
+
 function start() {
   const demo = globalThis.TVNativeDemo === true;
   const desktop = globalThis.TVNativeDesktop === true;
   // tv-host/build.js leaves this out of every other platform's bundle.
   const linux = process.env.TV_HOST_LINUX ? require('./linux').createLinux(bridge) : null;
   let demoConfig;
-  const host = createHost({ demo, desktop, linux, elapsedMs: bridge.elapsedMs,
+  const host = createHost({ demo, desktop, linux, reporting: demo ? null : reporting(), elapsedMs: bridge.elapsedMs,
     cueHttp: bridge.cueOutput(globalThis.TVNative), configPath: demo ? null : 'host',
     store: demo ? { load: () => demoConfig, save: config => { demoConfig = config; } } :
       { load: () => linux ? linux.normalize(read('host.config')) : read('host.config'), save: config => save('host.config', config) },

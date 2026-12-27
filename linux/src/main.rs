@@ -18,6 +18,7 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    host::crash::watch(&options.data);
     if !options.headless {
         return ui::run(options);
     }

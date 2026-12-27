@@ -1,7 +1,11 @@
-//! Requests to Planning Center, and to GitHub for new versions. Nothing else.
+//! Requests to Planning Center, to GitHub for new versions, and the reports in
+//! docs/REPORTS.md. Nothing else.
 use super::identity;
 use serde_json::{Value, json};
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::{Arc, OnceLock},
+    time::Duration,
+};
 use ureq::{
     Agent,
     tls::{RootCerts, TlsConfig},
@@ -13,6 +17,7 @@ const LIMIT: u64 = 4_000_000;
 pub struct Client {
     agent: Agent,
     releases: String,
+    reports: OnceLock<String>,
 }
 
 /// TLS that starts with the post-quantum key exchange and still accepts the
@@ -30,16 +35,29 @@ fn agent(roots: RootCerts) -> Agent {
         .new_agent()
 }
 
+fn plain(url: &str) -> bool {
+    url.bytes().all(|byte| byte.is_ascii_graphic()) && !url.contains(['#', '\\', '@'])
+}
+
 impl Client {
     pub fn new(update_repo: &str) -> Self {
-        Self { agent: agent(RootCerts::PlatformVerifier), releases: format!("https://api.github.com/repos/{update_repo}/releases") }
+        Self { agent: agent(RootCerts::PlatformVerifier), releases: format!("https://api.github.com/repos/{update_repo}/releases"), reports: OnceLock::new() }
+    }
+
+    /// The bundle names this address once, while it starts.
+    pub fn allow_reports(&self, url: &str) -> Result<(), &'static str> {
+        if !url.starts_with("https://") || !plain(url) {
+            return Err("This address is not allowed.");
+        }
+        self.reports.set(url.into()).map_err(|_| "The address for reports is already set.")
     }
 
     fn allowed(&self, method: &str, url: &str) -> bool {
-        if !url.bytes().all(|byte| byte.is_ascii_graphic()) || url.contains(['#', '\\', '@']) {
+        if !plain(url) {
             return false;
         }
-        (url.starts_with(PLANNING_CENTER) && matches!(method, "GET" | "POST"))
+        (method == "POST" && self.reports.get().is_some_and(|reports| reports == url))
+            || (url.starts_with(PLANNING_CENTER) && matches!(method, "GET" | "POST"))
             || (method == "GET" && (url == format!("{}/latest", self.releases) || url == format!("{}?per_page=20", self.releases)))
     }
 
@@ -105,6 +123,21 @@ mod tests {
             assert!(!client.allowed(method, url), "{url}");
             assert!(client.send(&json!({ "method": method, "url": url })).is_err());
         }
+    }
+
+    #[test]
+    fn reports_go_to_one_address_that_is_set_once() {
+        let client = Client::new("example/kiosk");
+        let url = "https://reports.example.com/v1";
+        assert!(!client.allowed("POST", url));
+        assert!(client.allow_reports("http://reports.example.com/v1").is_err());
+        assert!(client.allow_reports("https://someone@example.com/v1").is_err());
+        client.allow_reports(url).unwrap();
+        assert!(client.allowed("POST", url));
+        assert!(!client.allowed("GET", url));
+        assert!(!client.allowed("POST", "https://reports.example.com/v1/other"));
+        assert!(client.allow_reports("https://example.com/").is_err());
+        assert!(!client.allowed("POST", "https://example.com/"));
     }
 
     /// The group is read from the server's side of a real connection.

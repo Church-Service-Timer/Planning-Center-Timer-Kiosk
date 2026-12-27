@@ -59,6 +59,13 @@ impl Storage {
         Ok(storage)
     }
 
+    pub fn crash(&self) -> Option<String> {
+        super::crash::read(&self.dir)
+    }
+    pub fn clear_crash(&self) {
+        super::crash::clear(&self.dir);
+    }
+
     /// The only names the bundle can use.
     fn path(&self, name: &str) -> Option<PathBuf> {
         Some(self.dir.join(match name {

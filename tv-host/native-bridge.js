@@ -21,6 +21,8 @@ function http(args) {
   if (typeof sendHttp === 'function') return new Promise(resolve => sendHttp(JSON.stringify(args), resolve)).then(unwrap);
   return typeof globalThis.TVNative.run === 'function' ? run('http', args) : call('http', args);
 }
+// Whether the kiosk stands still while it waits for the internet.
+const blocks = () => typeof globalThis.TVNative.sendHttp !== 'function' && typeof globalThis.TVNative.run !== 'function';
 async function fetchJson(method, url, headers, body) {
   const response = await http({ method, url, headers, body });
   if (response.status < 200 || response.status >= 300) {
@@ -52,4 +54,4 @@ function cueOutput(native) {
 function elapsedMs() {
   return call('elapsedMs', {});
 }
-module.exports = { elapsedMs, call, fetchJson, nativeFetch, run, cueOutput };
+module.exports = { elapsedMs, blocks, call, http, fetchJson, nativeFetch, run, cueOutput };

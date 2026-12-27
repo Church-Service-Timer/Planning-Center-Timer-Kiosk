@@ -136,6 +136,9 @@ from `GET /api/state` as `revision` in the request body. If the timer has
 changed, the kiosk returns HTTP 409. Refresh and confirm the action again.
 Older clients can still omit the field.
 
+`POST /api/reports` changes the [usage and crash reports](docs/REPORTS.md) of a
+kiosk. Only an administrator sees them, as `reports` in `GET /api/state`.
+
 On kiosks with `capabilities.cues`, see the [ProPresenter API](docs/CUES-PLAN.md#remote-api).
 
 Only on Linux:
@@ -163,6 +166,7 @@ Only on Linux:
 | [CUES-PLAN.md](docs/CUES-PLAN.md) | ProPresenter automation and MIDI plans |
 | [COUNTDOWN-MODES.md](docs/COUNTDOWN-MODES.md) | How the countdown is worked out |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Checks before you depend on a kiosk |
+| [REPORTS.md](docs/REPORTS.md) | Anonymous usage and crash reports: what they hold and how to turn them off |
 
 | For changing it | |
 | --- | --- |

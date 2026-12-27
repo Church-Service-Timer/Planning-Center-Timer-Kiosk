@@ -391,4 +391,11 @@ public static class Strings
     public static string SignInIncomplete => Localize("Planning Center sign-in was not completed. Try again.");
     public static string InvalidUrl => Localize("Invalid Planning Center sign-in URL.");
     public static string InvalidParameters => Localize("Invalid Planning Center sign-in parameters.");
+
+    // Usage and crash reports
+    public static string ReportsHeading => Localize("Help improve Service Timer");
+    public static string ShareUsage => Localize("Share anonymous usage");
+    public static string SendCrashes => Localize("Send crash reports");
+    public static string ShareUsageDescription => Localize("Once a day: the app version, the type of kiosk and which features are used. No names, no services and nothing that identifies this kiosk.");
+    public static string SendCrashesDescription => Localize("When the kiosk app fails, send where in the app it happened. Names, services and messages are never included.");
 }

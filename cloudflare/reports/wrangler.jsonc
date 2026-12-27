@@ -1,0 +1,15 @@
+{
+  "name": "service-timer-reports",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  // Request logs would hold the address of each kiosk.
+  "observability": { "enabled": false },
+  "analytics_engine_datasets": [
+    { "binding": "USAGE", "dataset": "service_timer_usage" },
+    { "binding": "CRASHES", "dataset": "service_timer_crashes" }
+  ],
+  // Many kiosks can share one address, and each sends a few reports a day.
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "7301", "simple": { "limit": 30, "period": 60 } }
+  ]
+}
