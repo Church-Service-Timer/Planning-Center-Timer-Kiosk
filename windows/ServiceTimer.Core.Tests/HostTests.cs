@@ -250,6 +250,38 @@ public class HostTests
     }
 
     [Fact]
+    public async Task Reports_go_to_one_address_and_a_crash_keeps_its_message()
+    {
+        using var folder = new TemporaryFolder();
+        var network = new Presenter();
+        using var platform = new HostPlatform(new ProtectedStore(folder.Path), [1, 2, 3], network);
+        const string address = "https://reports.example.com/v1";
+        JsonObject Call(string method, JsonObject args) => Json.ParseObject(platform.Call(method, args.ToJsonString()));
+        async Task<bool> Sends(string url, string method) => Json.ParseObject(await platform.HttpAsync(
+            new JsonObject { ["url"] = url, ["method"] = method, ["body"] = "{}" }.ToJsonString())).Flag("ok");
+
+        try { throw new InvalidOperationException("Pastor Example"); }
+        catch (InvalidOperationException error) { CrashFile.Write(folder.Path, error); }
+        Assert.False(await Sends(address, "POST"));
+        Assert.False(Call("reports", new() { ["url"] = "http://reports.example.com/v1" }).Flag("ok"));
+        var about = Call("reports", new() { ["url"] = address }).Child("value");
+        Assert.Equal("windows", about.Text("app"));
+        Assert.Matches(@"^[\w.+-]{1,32}$", about.Text("version")!);
+        Assert.Matches(@"^Windows [\d.]+$", about.Text("system")!);
+        Assert.StartsWith("InvalidOperationException 0x", about.Text("crash"));
+        Assert.Contains(nameof(Reports_go_to_one_address_and_a_crash_keeps_its_message), about.Text("crash"));
+        Assert.DoesNotContain("Pastor", about.Text("crash"));
+        Assert.DoesNotContain(".cs", about.Text("crash"));
+
+        Assert.False(Call("reports", new() { ["url"] = "https://example.com/" }).Flag("ok"));
+        Assert.True(await Sends(address, "POST"));
+        Assert.False(await Sends(address, "GET"));
+        Assert.False(await Sends(address + "/other", "POST"));
+        Assert.True(Call("reportsClear", []).Flag("ok"));
+        Assert.Null(CrashFile.Read(folder.Path));
+    }
+
+    [Fact]
     public async Task One_device_cannot_use_every_connection()
     {
         using var folder = new TemporaryFolder();

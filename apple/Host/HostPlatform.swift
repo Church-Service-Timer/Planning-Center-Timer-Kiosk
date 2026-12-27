@@ -179,6 +179,8 @@ final class TVHostPlatform {
   private let clockOrigin = ContinuousClock().now
   private let qaPco: Bool
   private let demo: Bool
+  private var reports: URL?
+  private var crash: String?
   init(demo: Bool = false) throws {
     self.demo = demo
     #if DEBUG
@@ -202,6 +204,7 @@ final class TVHostPlatform {
     #endif
     folder = SecretStore.testFolder ?? parent.appendingPathComponent(demo ? "ServiceTimerDemo" : qaPco ? "ServiceTimerHostQA" : "ServiceTimerHost")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    if !demo { crash = CrashLog.start(in: folder) }
   }
   private func file(_ name: String) throws -> URL {
     guard !demo, ["host.timer.json", "host.timer.json.tmp"].contains(name) else {
@@ -212,9 +215,10 @@ final class TVHostPlatform {
   private func request(_ args: [String: Any]) throws -> URLRequest {
     guard !demo else { throw HostFailure.platform }
     guard let raw = args["url"] as? String, let url = URL(string: raw), url.scheme == "https",
-      url.host == "api.planningcenteronline.com", url.port == nil || url.port == 443,
-      url.user == nil, url.password == nil, url.fragment == nil,
-      let method = args["method"] as? String, ["GET", "POST"].contains(method)
+      let method = args["method"] as? String, ["GET", "POST"].contains(method),
+      (method == "POST" && url == reports) ||
+        (url.host == "api.planningcenteronline.com" && (url.port == nil || url.port == 443) &&
+          url.user == nil && url.password == nil && url.fragment == nil)
     else { throw HostFailure.platform }
     var request = URLRequest(url: url)
     request.httpMethod = method
@@ -271,6 +275,24 @@ final class TVHostPlatform {
         let elapsed = clockOrigin.duration(to: ContinuousClock().now).components
         value = elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
       case "qaPco": value = qaPco
+      case "reports":
+        // The bundle names this address once, while it starts.
+        guard !demo, reports == nil, let url = URL(string: try string("url")), url.scheme == "https",
+          url.host != nil, url.user == nil, url.password == nil, url.fragment == nil
+        else { throw HostFailure.platform }
+        reports = url
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        #if os(macOS)
+          let (app, name) = ("mac", "macOS")
+        #else
+          let (app, name) = ("appletv", "tvOS")
+        #endif
+        value = ["app": app, "version": version, "system": "\(name) \(system.majorVersion).\(system.minorVersion)",
+          "crash": crash ?? NSNull()] as [String: Any]
+      case "reportsClear":
+        crash = nil
+        CrashLog.clear()
       case "read":
         if let data = try secrets.read(secretName()) {
           value = try JSONSerialization.jsonObject(with: data)

@@ -22,10 +22,16 @@ public sealed partial class App : Application
     public App()
     {
         AppLog.Open(AppData.Kiosk, "service-timer.log");
-        AppDomain.CurrentDomain.UnhandledException += (_, args) => AppLog.WriteCrash((Exception)args.ExceptionObject);
-        UnhandledException += (_, args) => AppLog.WriteCrash(args.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => Crashed((Exception)args.ExceptionObject);
+        UnhandledException += (_, args) => Crashed(args.Exception);
         InitializeComponent();
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
+    }
+
+    private static void Crashed(Exception error)
+    {
+        AppLog.WriteCrash(error);
+        CrashFile.Write(AppData.Kiosk, error);
     }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)

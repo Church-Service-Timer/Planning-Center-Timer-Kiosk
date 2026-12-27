@@ -620,6 +620,18 @@ struct AccountsPage: View {
           Text(kioskText("Anyone in the kiosk's church can sign in with Planning Center. They appear here after the first time. A change applies at once."))
         }
       }
+      if let reports = session.reports {
+        Section(kioskText("Help improve Service Timer")) {
+          Toggle(isOn: Binding(get: { reports.usage }, set: { session.setReports(["usage": $0]) })) {
+            Text(kioskText("Share anonymous usage"))
+            Text(kioskText("Once a day: the app version, the type of kiosk and which features are used. No names, no services and nothing that identifies this kiosk."))
+          }
+          Toggle(isOn: Binding(get: { reports.crashes }, set: { session.setReports(["crashes": $0]) })) {
+            Text(kioskText("Send crash reports"))
+            Text(kioskText("When the kiosk app fails, send where in the app it happened. Names, services and messages are never included."))
+          }
+        }
+      }
     }
     .formStyle(.grouped)
     .sheet(item: $editing) { AccountEditor(session: session, account: $0) { await refresh() } }

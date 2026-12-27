@@ -99,6 +99,14 @@ impl Bridge {
             "elapsedMs" => json!(crate::clock::elapsed_ms()?),
             "qaPco" => json!(self.synthetic),
             "device" => self.device.clone(),
+            "reports" => {
+                self.client.allow_reports(text("url")?)?;
+                json!({ "app": "linux", "version": crate::options::VERSION, "system": super::crash::system(), "crash": self.storage.crash() })
+            }
+            "reportsClear" => {
+                self.storage.clear_crash();
+                Value::Null
+            }
             "read" => self.storage.read(text("name")?)?.unwrap_or(Value::Null),
             "save" => self.storage.save(text("name")?, &args["value"]).map(|()| Value::Null)?,
             "remove" => self.storage.remove(text("name")?).map(|()| Value::Null)?,

@@ -123,6 +123,8 @@ struct TimerState {
   private(set) var timer: TimerState?
   private(set) var services: [Service] = []
   private(set) var planningCenter: (connected: Bool, organization: String?)?
+  /// Nil for anyone but an administrator, and on kiosks that send no reports.
+  private(set) var reports: (usage: Bool, crashes: Bool)?
   private(set) var needsAdministrator = false
   private(set) var reachable = true
   private(set) var signedOut = false
@@ -179,6 +181,7 @@ struct TimerState {
       guard isLocal || status["authenticated"] as? Bool == true else { signedOut = true; return }
       let state = try await connection.get("state")
       services = (state["services"] as? [JSON] ?? []).compactMap(Service.init)
+      showReports(state["reports"] as? JSON)
       guard await refreshTimer() else { return }
       if timer?.role != "viewer" { try await refreshPlanningCenter() }
     } catch { note(error) }
@@ -210,6 +213,13 @@ struct TimerState {
   private func refreshPlanningCenter() async throws {
     let status = try await connection.get("pco/status")
     planningCenter = (status["connected"] as? Bool ?? false, status["organization"] as? String)
+  }
+  private func showReports(_ answer: JSON?) {
+    reports = answer.map { ($0["usage"] as? Bool ?? false, $0["crashes"] as? Bool ?? false) }
+  }
+  /// Shows what the kiosk has, and sends a new choice to it.
+  func setReports(_ choice: JSON) {
+    attempt { [self] in showReports(try await connection.post("reports", choice)) }
   }
   private func note(_ error: Error) {
     guard let error = error as? KioskError else { return }

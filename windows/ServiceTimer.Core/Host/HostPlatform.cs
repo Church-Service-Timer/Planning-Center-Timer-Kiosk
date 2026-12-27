@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -8,8 +9,8 @@ namespace ServiceTimer.Host;
 
 /// <summary>
 /// Everything the bundled host may ask of Windows: two protected records, one
-/// timer file, randomness, hashing, and requests to Planning Center. Anything
-/// else is refused. The Apple TV and Android TV apps have the same bridge.
+/// timer file, randomness, hashing, and requests to Planning Center and to one
+/// address for reports. Anything else is refused. The Apple TV and Android TV apps have the same bridge.
 /// </summary>
 internal sealed partial class HostPlatform : IDisposable
 {
@@ -24,6 +25,7 @@ internal sealed partial class HostPlatform : IDisposable
     private readonly ProtectedStore store;
     private readonly byte[] certificate;
     private readonly HttpClient planningCenter;
+    private Uri? reports;
 
     /// <param name="network">Replaced by unit tests only.</param>
     public HostPlatform(ProtectedStore store, byte[] certificate, HttpMessageHandler? network = null)
@@ -70,6 +72,20 @@ internal sealed partial class HostPlatform : IDisposable
 #else
                 return false;
 #endif
+            case "reports":
+                // The bundle names this address once, while it starts.
+                if (reports != null || !Uri.TryCreate(Argument("url"), UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps ||
+                    url.UserInfo != "" || url.Fragment != "") throw new ArgumentException("Address refused");
+                reports = url;
+                var version = typeof(HostPlatform).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0];
+                return new JsonObject
+                {
+                    ["app"] = "windows", ["version"] = version ?? "0", ["system"] = "Windows " + Environment.OSVersion.Version.ToString(3),
+                    ["crash"] = CrashFile.Read(store.Folder),
+                };
+            case "reportsClear":
+                CrashFile.Clear(store.Folder);
+                return null;
             case "read":
                 return store.Read(Secret(Argument("name"))) is { } data ? JsonNode.Parse(data) : null;
             case "save":
@@ -143,7 +159,7 @@ internal sealed partial class HostPlatform : IDisposable
     {
         var address = args.Text("url");
         var method = args.Text("method");
-        if (!IsPlanningCenter(address) || method is not ("GET" or "POST")) throw new ArgumentException("Request refused");
+        if (!(IsPlanningCenter(address) && method is "GET" or "POST") && !(method == "POST" && reports != null && address == reports.OriginalString)) throw new ArgumentException("Request refused");
 
         using var request = new HttpRequestMessage(new HttpMethod(method), address);
         if (method == "POST") request.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(args.Text("body") ?? ""));

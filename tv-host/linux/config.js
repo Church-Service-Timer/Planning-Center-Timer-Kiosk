@@ -22,6 +22,14 @@ function church(from) {
     ...(['viewer', 'none'].includes(from.newPeople) && { newPeople: from.newPeople }) };
 }
 
+// Usage reports are on unless someone turned them off, crash reports the
+// other way around. `day` is the last day with a usage report.
+function reports(from) {
+  const kept = { ...(from?.usage === false && { usage: false }), ...(from?.crashes === true && { crashes: true }),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(from?.day) && { day: from.day }) };
+  return Object.keys(kept).length ? { reports: kept } : {};
+}
+
 // Older kiosks kept empty administrator fields until setup. If an account
 // was partly saved, require repair instead of offering first setup again.
 function normalize(data) {
@@ -47,6 +55,7 @@ function normalize(data) {
     admin,
     operators,
     ...(from.singleController === true && { singleController: true }),
+    ...reports(from.reports),
     services: (Array.isArray(from.services) ? from.services : [])
       .filter(service => typeof service?.serviceId === 'string' && service.serviceId.trim())
       .map(service => ({

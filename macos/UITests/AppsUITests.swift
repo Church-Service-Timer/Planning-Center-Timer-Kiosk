@@ -114,6 +114,9 @@ final class AppsUITests: XCTestCase {
     let person = kiosk.staticTexts["Sam Example"].firstMatch
     XCTAssert(person.waitForExistence(timeout: 10))
     picture("settings-accounts-person", kiosk)
+    // Crash reports are off until someone turns them on.
+    let crashes = kiosk.switches["Send crash reports"].firstMatch
+    XCTAssert(crashes.waitForExistence(timeout: 10), kiosk.debugDescription)
 
     // Local only: the kiosk's own username and password.
     let remote = launch("Service Timer Remote", ["-AppleInterfaceStyle", "Dark"])

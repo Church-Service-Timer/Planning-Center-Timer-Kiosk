@@ -13,6 +13,7 @@ const { once } = require('node:events');
 const bcrypt = require('bcryptjs');
 const { idToken } = require('../../tv-host/qa-pco');
 
+const REPORTS = 'https://reports.example.com/v1';
 const PCO = 'https://api.planningcenteronline.com';
 const sha256 = data => crypto.createHash('sha256').update(data);
 const certificateFile = path.resolve(__dirname, '../../mobile/test/fixtures/kiosk1-cert.pem');
@@ -35,13 +36,18 @@ function bundle(platform = '') {
 }
 
 // What the app answers at once. `other` handles anything platform specific.
-function nativeCalls({ storage, identity, other, elapsedMs = Date.now }) {
+function nativeCalls({ storage, identity, other, elapsedMs = Date.now, app = 'linux' }) {
   return (method, raw) => {
     const args = JSON.parse(raw);
     let value;
     switch (method) {
       case 'elapsedMs': value = elapsedMs(); break;
       case 'qaPco': value = false; break;
+      case 'reports':
+        storage.set('reports.url', args.url);
+        value = { app, version: '2026.8.5', system: 'test 1', crash: storage.get('crash') };
+        break;
+      case 'reportsClear': storage.delete('crash'); break;
       case 'read': value = storage.get(args.name); break;
       case 'save': storage.set(args.name, args.value); break;
       case 'remove': storage.delete(args.name); break;
@@ -74,11 +80,12 @@ function nativeCalls({ storage, identity, other, elapsedMs = Date.now }) {
 //   people    { [code]: identity claims }. Without it every code signs in.
 //   refreshReply()  optional [status, body] for a synthetic OAuth refresh
 //   now       the clock
+//   reports   answers a usage or crash report with an HTTP status
 //   radio     the network cards, which a test may change at any time:
 //               addresses  [{ device, address, prefix }], up now
 //               bluetooth  whether the adapter works; `running` and `phone` follow
 //               uptime     milliseconds; a kiosk that sleeps moves it on
-function createKiosk({ config, cueHttp, device, commands = {}, pcoBase, services, releases, people, refreshReply, accessToken = 'synthetic-access', now = Date.now, elapsedMs = now, radio } = {}) {
+function createKiosk({ config, cueHttp, device, commands = {}, pcoBase, services, releases, people, refreshReply, accessToken = 'synthetic-access', now = Date.now, elapsedMs = now, radio, reports } = {}) {
   const storage = new Map(config ? [['host.config', config]] : []);
   const identity = certificate();
   const ran = [], tokenRequests = [];
@@ -114,6 +121,7 @@ function createKiosk({ config, cueHttp, device, commands = {}, pcoBase, services
       const timedClaims = { exp: Math.floor(now() / 1000) + result.expires_in, ...claims };
       return reply(200, { ...result, id_token: idToken(form.code_verifier, text => sha256(text).digest('base64url'), timedClaims) });
     }
+    if (reports && url === REPORTS) return { status: await reports(JSON.parse(body), { method, headers }), body: '', headers: {} };
     if (releases && url.startsWith('https://api.github.com/')) return reply(...releases(url));
     if (services && url.startsWith(PCO + '/services/v2/')) return reply(...await services(new URL(url)));
     if (!pcoBase || !url.startsWith(PCO + '/services/v2')) throw new Error('Unexpected request to ' + url);
@@ -136,7 +144,7 @@ function createKiosk({ config, cueHttp, device, commands = {}, pcoBase, services
   }
 
   function boot() {
-    const context = vm.createContext({ setTimeout, clearTimeout, TVNativeDemo: false, TVNativeDesktop: true,
+    const context = vm.createContext({ setTimeout, clearTimeout, TVNativeDemo: false, TVNativeDesktop: true, ...(reports && { TVNativeReportsUrl: REPORTS }),
       TVNative: { run, cueHttp, call: nativeCalls({ storage, identity, elapsedMs, other: method => {
         if (method === 'device') return info;
         if (method === 'uptime') return cards.uptime;

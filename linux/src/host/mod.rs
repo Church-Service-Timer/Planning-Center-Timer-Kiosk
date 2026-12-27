@@ -2,6 +2,7 @@
 //! Bluetooth.
 mod bluetooth;
 mod commands;
+pub mod crash;
 mod cues;
 mod http;
 mod identity;
