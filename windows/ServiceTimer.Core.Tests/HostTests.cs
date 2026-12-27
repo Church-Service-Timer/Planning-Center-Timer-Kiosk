@@ -256,7 +256,7 @@ public class HostTests
         var network = new Presenter();
         using var platform = new HostPlatform(new ProtectedStore(folder.Path), [1, 2, 3], network);
         const string address = "https://reports.example.com/v1";
-        JsonObject Call(string method, JsonObject args) => Json.ParseObject(platform.Call(method, args.ToJsonString()));
+        JsonObject? Call(string method, JsonObject args) => Json.ParseObject(platform.Call(method, args.ToJsonString()));
         async Task<bool> Sends(string url, string method) => Json.ParseObject(await platform.HttpAsync(
             new JsonObject { ["url"] = url, ["method"] = method, ["body"] = "{}" }.ToJsonString())).Flag("ok");
 
