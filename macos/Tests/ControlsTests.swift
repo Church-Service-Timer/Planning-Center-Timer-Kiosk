@@ -36,7 +36,13 @@ final class ControlsTests: XCTestCase {
       "servicetimer://pair?address=https%3A%2F%2Fuser%4010.0.0.5&id=\(id)",
       "servicetimer://pair?address=https%3A%2F%2F10.0.0.5&id=\(id)&setupToken=short",
       "servicetimer://pair?address=https%3A%2F%2F10.0.0.5&id=\(id)&extra=1",
+      "https://appclip.apple.com/id?p=com.paperboypaddy.servicetimer.Clip",
+      "https://appclip.apple.com/id?p=com.paperboypaddy.servicetimer.Clip&address=https%3A%2F%2F10.0.0.5&id=\(id)&setupToken=\(token)",
+      "https://appclip.apple.com.example.com/id?address=https%3A%2F%2F10.0.0.5&id=\(id)",
     ] { XCTAssertNil(PairingLink(bad), bad) }
+    let clip = PairingLink("https://appclip.apple.com/id?p=com.paperboypaddy.servicetimer.Clip&address=https%3A%2F%2F10.0.0.5%3A8443&id=\(id)")
+    XCTAssertEqual(clip?.addresses, link?.addresses)
+    XCTAssertEqual(clip?.id, link?.id)
   }
 
   func testOnlyThisAppsPlanningCenterPageOpens() {

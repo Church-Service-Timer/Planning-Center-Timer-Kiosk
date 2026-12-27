@@ -70,16 +70,24 @@ func kioskURL(_ text: String) -> URL? {
 }
 
 /// The contents of a kiosk's code: servicetimer://pair?address=…&id=…&setupToken=…
+/// An App Clip link can carry the same address and id, but never a setup token,
+/// because a phone without App Clips would send it to Apple's website.
 struct PairingLink: Equatable {
   let addresses: [URL]
   let id: String
   let setupToken: String?
 
   init?(_ text: String) {
-    guard let parts = URLComponents(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-      parts.scheme == "servicetimer", parts.host == "pair", parts.path.isEmpty, parts.user == nil, let items = parts.queryItems,
-      items.allSatisfy({ ["address", "id", "setupToken"].contains($0.name) })
+    guard let parts = URLComponents(string: text.trimmingCharacters(in: .whitespacesAndNewlines)), parts.user == nil,
+      let items = parts.queryItems
     else { return nil }
+    let fields: Set<String>
+    switch (parts.scheme, parts.host, parts.path) {
+    case ("servicetimer", "pair", ""): fields = ["address", "id", "setupToken"]
+    case ("https", "appclip.apple.com", "/id"): fields = ["p", "address", "id"]
+    default: return nil
+    }
+    guard items.allSatisfy({ fields.contains($0.name) }) else { return nil }
     let values = { (name: String) in items.filter { $0.name == name }.compactMap(\.value) }
     let addresses = values("address").compactMap(kioskURL)
     guard (1...5).contains(addresses.count), addresses.count == values("address").count, values("id").count == 1,

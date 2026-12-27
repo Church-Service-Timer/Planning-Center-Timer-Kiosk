@@ -1,7 +1,9 @@
-import AppKit
 import CryptoKit
 import Foundation
 import Network
+#if os(macOS)
+  import AppKit
+#endif
 
 /// Who is signed in to this app. Only for display: each kiosk checks for itself.
 struct Person: Codable, Equatable {
@@ -11,7 +13,7 @@ struct Person: Codable, Equatable {
   let organization: String
 }
 
-/// Signs in to Planning Center with the browser on this Mac. docs/ACCOUNTS.md
+/// Signs in to Planning Center with the browser on this Mac or, in the App Clip, a browser sheet. docs/ACCOUNTS.md
 /// describes the exchange. A kiosk keeps its own PKCE verifier and tokens; this
 /// Mac only passes on the one-time code that the browser brings back.
 @MainActor final class PlanningCenterSignIn {
@@ -29,12 +31,17 @@ struct Person: Codable, Equatable {
       false
     #endif
   }
+  /// The App Clip replaces this with its browser sheet.
   var open: (URL) -> Bool = { url in
     if synthetic, let state = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "state" })?.value {
       URLSession.shared.dataTask(with: URL(string: callback + "?code=fixture-code&state=" + state)!).resume()
       return true
     }
-    return NSWorkspace.shared.open(url)
+    #if os(macOS)
+      return NSWorkspace.shared.open(url)
+    #else
+      return false
+    #endif
   }
 
   /// Connects the kiosk to the church's plans.
@@ -77,11 +84,14 @@ struct Person: Codable, Equatable {
     guard let (url, state) = Self.validate(text ?? "", scope) else {
       throw KioskError(status: 502, message: kioskText("The kiosk sent an invalid Planning Center address."))
     }
+    // Someone may have moved on to another kiosk while this one answered.
+    try Task.checkCancellation()
     cancel()
     let listener = LoopbackListener(state: state)
     self.listener = listener
     defer { listener.stop(); if self.listener === listener { self.listener = nil } }
     try await listener.start()
+    try Task.checkCancellation()
     guard open(url) else { throw KioskError(status: 0, message: kioskText("Could not open your browser.")) }
     return ["code": try await listener.code(), "state": state]
   }
@@ -174,7 +184,11 @@ private final class LoopbackListener: @unchecked Sendable {
     let parameters = NWParameters.tcp
     parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: 3001)
     parameters.allowLocalEndpointReuse = true
-    let busy = KioskError(status: 409, message: kioskText("Another sign-in is open on this Mac. Close it and try again."))
+    #if os(macOS)
+      let busy = KioskError(status: 409, message: kioskText("Another sign-in is open on this Mac. Close it and try again."))
+    #else
+      let busy = KioskError(status: 409, message: kioskText("Another sign-in is open. Close it and try again."))
+    #endif
     guard let listener = try? NWListener(using: parameters) else { throw busy }
     listener.newConnectionHandler = { [weak self] in self?.accept($0) }
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in

@@ -29,7 +29,7 @@ one guide and link to it from the others.
 | `linux/` | Linux kiosk in Rust with GTK 4: `src/host/` runs the bundle, `src/ui/` draws, `data/` has the units |
 | `kiosk/` | Linux installer, which is also the updater |
 | `apple/` | Swift shared by macOS and Apple TV: `Host/` runs the bundle, `Shared/` draws the screen |
-| `macos/` | Mac kiosk and remote. `Controls/` is used by both |
+| `macos/` | Mac kiosk and remote. `Controls/` is used by both, and in part by the iPhone App Clip |
 | `tvos/` | Apple TV app |
 | `windows/` | Windows kiosk and remote (WinUI 3) |
 | `mobile/` | Flutter phone app, watch companions and the Android TV app |

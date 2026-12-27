@@ -293,3 +293,16 @@
 "Refresh" = "Actualizar";
 "Done" = "Listo";
 "Remove…" = "Eliminar…";
+"Another sign-in is open. Close it and try again." = "Ya hay un inicio de sesión abierto. Ciérralo y vuelve a intentarlo.";
+"Set this kiosk up in the Service Timer app first." = "Configura primero este quiosco en la app Service Timer.";
+"Point the camera at the code on the kiosk's screen." = "Apunta la cámara al código de la pantalla del quiosco.";
+"No camera" = "Sin cámara";
+"Allow the camera for Service Timer in the Settings app, then try again." = "Permite el uso de la cámara a Service Timer en Ajustes y vuelve a intentarlo.";
+"Scan kiosk code" = "Escanear el código del quiosco";
+"Scan the code on the kiosk's screen to run its timer. Your phone must use the same network." = "Escanea el código de la pantalla del quiosco para controlar su temporizador. El teléfono debe usar la misma red.";
+"Connect to this kiosk?" = "¿Conectar con este quiosco?";
+"Continue only if the code came from your church." = "Continúa solo si el código es de tu iglesia.";
+"Get the full app" = "Obtener la app completa";
+"Try Again" = "Volver a intentar";
+"Sign in with Planning Center" = "Iniciar sesión con Planning Center";
+"More" = "Más";
