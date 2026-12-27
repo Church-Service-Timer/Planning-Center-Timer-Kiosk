@@ -166,6 +166,9 @@ it leaves the host unchanged apart from build output and caches. See
 GitHub Actions builds and tests every app. To build a TV app yourself, first run
 `npm ci` in the root folder.
 
+Run the Android host helper tests with `bash mobile/android/test.sh` and a JDK 17
+or newer. The Mobile workflow runs them before building the Android apps.
+
 **Android TV** needs Flutter and Android SDK 37. In a fresh clone, run
 `flutter pub get` in `mobile/` and one Flutter Android build, which creates the
 Gradle launcher. Then, in `mobile/android`:
