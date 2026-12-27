@@ -53,7 +53,7 @@ Each platform keeps the place of a crash in its own way:
 | Windows | `windows/ServiceTimer.Core/Host/CrashFile.cs` | Error types and method names |
 | Mac, Apple TV | `apple/Host/CrashLog.swift` | Signal number, then addresses in the app |
 | Android TV | `CrashFile.java` | Error types, methods and lines |
-| All | `server/reports.js` | Errors in the shared logic, as function, line and column of the bundle |
+| All | `server/reports.js` | Errors in the shared logic while it answers an app, as function, line and column of the bundle |
 
 Read Apple addresses with the `.dSYM` of the same version:
 `atos -o ServiceTimer.app.dSYM/Contents/Resources/DWARF/ServiceTimer 0000000100000d8c`.

@@ -13,18 +13,24 @@ function formRequest(path, values) {
   }, Object.entries(values).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&'));
 }
 
-// Test builds never reach the internet. Release bundles leave out both ways
-// to change the address.
+// Test builds never reach the internet. Only they and the tests can change the
+// address: the release apps never set either value.
 function reporting() {
   const synthetic = !process.env.TV_HOST_RELEASE && bridge.call('qaPco', {}) === true;
   const url = !process.env.TV_HOST_RELEASE && (globalThis.TVNativeReportsUrl || (synthetic && 'https://reports.invalid/v1')) || require('./reports-url');
-  if (!url) return null;
+  if (!url) {
+    // Nobody could allow a report, so what a crash left behind goes away.
+    try { bridge.call('reportsClear', {}); } catch { /* The next start tries again. */ }
+    return null;
+  }
   let about;
   // The app allows this one address from now on. An app that cannot do that
   // sends no reports.
   try { about = bridge.call('reports', { url }); } catch { return null; }
   return { info: () => about, clear: () => bridge.call('reportsClear', {}), blocks: bridge.blocks(),
-    send: async report => synthetic || (await bridge.http({ method: 'POST', url, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report) })).status === 204 };
+    // Without a fixed name, Android would add the model of the TV.
+    send: async report => synthetic ? 204 : (await bridge.http({ method: 'POST', url,
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'planningcenter-timer-kiosk' }, body: JSON.stringify(report) })).status };
 }
 
 function start() {

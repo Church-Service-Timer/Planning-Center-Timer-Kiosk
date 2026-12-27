@@ -65,13 +65,15 @@ public sealed partial class AccountsPage : CardPage
         control.Toggled += (_, _) => Session.Attempt(async () =>
         {
             try { await Session.Kiosk.PostAsync("reports", new JsonObject { [setting] = control.IsOn }); }
-            finally
+            catch
             {
-                // Shows what the kiosk has, also after an error.
+                // Shows what the kiosk has. It may be out of reach, so this waits for nothing.
                 drawnReports = null;
-                await Session.RefreshStateAsync();
                 Update();
+                throw;
             }
+            await Session.RefreshStateAsync();
+            Update();
         });
         return control;
     }

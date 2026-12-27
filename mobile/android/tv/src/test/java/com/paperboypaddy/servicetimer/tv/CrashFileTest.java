@@ -16,6 +16,7 @@ public final class CrashFileTest {
             if (text.contains("Example")) throw new AssertionError("A message left the app: " + text);
             file.clear();
             if (file.read() != null) throw new AssertionError("Still there");
+            file.write(new Error() { @Override public Throwable getCause() { throw new OutOfMemoryError(); } });
         } finally {
             Files.deleteIfExists(root.resolve("crash.txt"));
             Files.delete(root);

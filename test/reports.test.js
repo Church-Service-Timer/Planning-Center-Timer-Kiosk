@@ -95,6 +95,58 @@ test('a crash is sent only when it happened after someone allowed it', async () 
   assert.equal(kiosk.storage.has('crash'), false);
 });
 
+test('a crash from the same run as the permission is not sent', async () => {
+  const { kiosk, sent } = reporting();
+  let host = kiosk.boot();
+  // On Linux, the app goes on after a panic in the background.
+  kiosk.storage.set('crash', 'before');
+  await host.local('reports', { crashes: true, usage: false });
+  assert.equal(kiosk.storage.has('crash'), false);
+  kiosk.storage.set('crash', 'after');
+  await host.local('reports', { crashes: true });
+  assert.equal(kiosk.storage.has('crash'), true, 'Allowing it twice keeps a later crash');
+  host = kiosk.boot();
+  await host.refresh();
+  assert.deepEqual(sent.map(report => report.trace), ['after']);
+});
+
+test('restarts do not lift the limit of five crash reports a day', async () => {
+  const { kiosk, sent, later } = reporting({ config: { ...admin, reports: { usage: false, crashes: true } } });
+  for (let i = 0; i < 7; i++) {
+    kiosk.storage.set('crash', 'crash ' + i);
+    await kiosk.boot().refresh();
+  }
+  assert.equal(sent.length, 5);
+  later(DAY);
+  await kiosk.boot().refresh();
+  assert.equal(sent.length, 6);
+});
+
+test('a refused report does not hold up the next one', async () => {
+  const { kiosk, sent, answer } = reporting({ crash: 'odd', config: { ...admin, reports: { crashes: true } } });
+  answer(400);
+  const host = kiosk.boot();
+  await host.refresh();
+  await host.refresh();
+  assert.deepEqual(sent.map(report => report.kind), ['crash', 'usage']);
+  assert.equal(kiosk.storage.has('crash'), false);
+});
+
+test('services count across restarts, up to what the receiver takes', () => {
+  let config = { admin: {}, reports: { runs: 998 } }, broken = false;
+  const { createReports } = require('../server/reports');
+  const start = () => createReports({ api: { post() {} }, config: () => config, native: { info: () => ({}), clear() {} },
+    save: changes => { if (broken) throw new Error('Disk full'); config = { ...config, ...changes }; } });
+  start().loaded();
+  assert.equal(config.reports.runs, 999);
+  broken = true;
+  start().loaded();
+  broken = false;
+  start().loaded();
+  start().loaded();
+  assert.equal(config.reports.runs, 1000);
+});
+
 test('only an administrator sees and changes the choice', async () => {
   const { kiosk } = reporting();
   const phone = kiosk.boot().phone();
@@ -115,6 +167,9 @@ test('a kiosk without an address for reports offers and asks nothing', async () 
     assert.equal((await host.local('state')).data.reports, undefined);
     assert.equal((await host.local('reports', { usage: false })).status, 404);
     assert.equal(kiosk.storage.has('reports.url'), false);
+    kiosk.storage.set('crash', 'left');
+    kiosk.boot();
+    assert.equal(kiosk.storage.has('crash'), false);
   }
   assert.match(url, /^(?:https:\/\/[a-z0-9.-]+\/v1)?$/);
 });
@@ -125,6 +180,9 @@ test('an error keeps its place in the program and loses its message', () => {
   assert.equal(trace(error), 'TypeError\nload:12:345\n?:1:2\nObject.run:7:8');
   error.stack = 'load@host.js:12:345\n@host.js:1:2\nglobal code@host.js:3:4';
   assert.equal(trace(error), 'TypeError\nload:12:345\n?:1:2');
+  const quoted = new TypeError('x\njane.doe@example.org:12\n    at Pastor (a:1:2)');
+  assert.match(quoted.stack, /jane\.doe/);
+  assert.doesNotMatch(trace(quoted), /jane|Pastor/);
   delete error.stack;
   error.stack = undefined;
   assert.equal(trace(error), 'TypeError');
@@ -132,8 +190,8 @@ test('an error keeps its place in the program and loses its message', () => {
 
 test('Linux settings keep only known choices', () => {
   assert.equal(normalize({}).reports, undefined);
-  assert.equal(normalize({ reports: { usage: 'false', crashes: 1, day: 'x', id: 'kiosk' } }).reports, undefined);
-  const kept = { usage: false, crashes: true, day: '2026-12-27' };
+  assert.equal(normalize({ reports: { usage: 'false', crashes: 1, day: 'x', runs: 1001, crashDay: '2026-12-27', sent: 6, id: 'kiosk' } }).reports, undefined);
+  const kept = { usage: false, crashes: true, day: '2026-12-27', runs: 3, crashDay: '2026-12-26', sent: 2 };
   assert.deepEqual(normalize({ reports: { ...kept, id: 'kiosk' } }).reports, kept);
 });
 

@@ -21,16 +21,17 @@ final class CrashFile {
         watching = true;
         Thread.UncaughtExceptionHandler before = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
-            write(error);
-            if (before != null) before.uncaughtException(thread, error);
+            try { write(error); }
+            finally { if (before != null) before.uncaughtException(thread, error); }
         });
     }
 
-    // This runs while the app ends. It must never add an error of its own.
+    // This runs while the app ends, perhaps without memory. It must never add an
+    // error of its own, because Android ends the app only after this.
     void write(Throwable error) {
         try (FileOutputStream out = new FileOutputStream(file)) {
             out.write(describe(error).getBytes(StandardCharsets.UTF_8));
-        } catch (IOException | RuntimeException ignored) { }
+        } catch (Throwable ignored) { }
     }
 
     static String describe(Throwable error) {
