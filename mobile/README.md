@@ -65,7 +65,8 @@ Each store needs only its own keys. To turn uploads on, create an environment na
 | `GOOGLE_SERVICE_ACCOUNT` | JSON key of a service account that may release to testing tracks |
 | `APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD` | The Apple Distribution certificate as a `.p12` file |
 | `APPLE_INSTALLER_BASE64`, `APPLE_INSTALLER_PASSWORD` | The Mac installer certificate (`MAC_INSTALLER_DISTRIBUTION`) as a `.p12` file |
-| `APPLE_PROFILES_BASE64` | A zip of the App Store profiles for the iPhone app, its widget, the watch app, the [App Clip](#app-clip) and the TV app. Make the App Clip's App ID first, as a part of the iPhone app's, and then the iPhone app's profile again |
+| `APPLE_PHONE_PROFILES_BASE64` | A zip of the App Store profiles for the iPhone app, its widget, the watch app and the [App Clip](#app-clip). Make the App Clip's App ID, as a part of the iPhone app's, before the iPhone app's profile |
+| `APPLE_PROFILES_BASE64` | The same for the TV app |
 | `APPLE_MAC_PROFILES_BASE64` | The same for both Mac apps. One secret would be too small for all |
 | `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID`, `APP_STORE_PRIVATE_KEY` | An App Store Connect API key |
 

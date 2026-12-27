@@ -142,7 +142,7 @@ jobs:
           CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           INSTALLER: ${{ secrets.APPLE_INSTALLER_BASE64 }}
           INSTALLER_PASSWORD: ${{ secrets.APPLE_INSTALLER_PASSWORD }}
-          PROFILES_ZIP: ${{ matrix.platform == 'MAC_OS' && secrets.APPLE_MAC_PROFILES_BASE64 || secrets.APPLE_PROFILES_BASE64 }}
+          PROFILES_ZIP: ${{ matrix.app == 'phone' && secrets.APPLE_PHONE_PROFILES_BASE64 || matrix.app == 'tv' && secrets.APPLE_PROFILES_BASE64 || secrets.APPLE_MAC_PROFILES_BASE64 }}
           PRIVATE_KEY: ${{ secrets.APP_STORE_PRIVATE_KEY }}
           KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
         run: |
