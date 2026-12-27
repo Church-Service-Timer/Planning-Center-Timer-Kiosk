@@ -84,11 +84,14 @@ struct Person: Codable, Equatable {
     guard let (url, state) = Self.validate(text ?? "", scope) else {
       throw KioskError(status: 502, message: kioskText("The kiosk sent an invalid Planning Center address."))
     }
+    // Someone may have moved on to another kiosk while this one answered.
+    try Task.checkCancellation()
     cancel()
     let listener = LoopbackListener(state: state)
     self.listener = listener
     defer { listener.stop(); if self.listener === listener { self.listener = nil } }
     try await listener.start()
+    try Task.checkCancellation()
     guard open(url) else { throw KioskError(status: 0, message: kioskText("Could not open your browser.")) }
     return ["code": try await listener.code(), "state": state]
   }

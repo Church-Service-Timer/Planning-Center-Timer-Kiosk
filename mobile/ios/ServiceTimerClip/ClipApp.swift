@@ -22,7 +22,7 @@ struct ClipView: View {
 
   var body: some View {
     NavigationStack {
-      if let session = model.session {
+      if case .start = model.step, let session = model.session {
         TimerScreen(model: model, session: session)
       } else {
         Group {
@@ -56,7 +56,7 @@ private struct StartScreen: View {
       Text(kioskText("Scan the code on the kiosk's screen to run its timer. Your phone must use the same network."))
     } actions: {
       Button(kioskText("Scan kiosk code"), systemImage: "qrcode.viewfinder") { scanning = true }.mainButton()
-      if let link = model.retry { Button(kioskText("Try Again")) { model.connect(link) } }
+      if !model.retry.isEmpty { Button(kioskText("Try Again")) { model.tryAgain() } }
     }
     .foregroundStyle(KioskColors.text, KioskColors.muted)
     .sheet(isPresented: $scanning) { CodeScanner { model.scanned($0) } }
@@ -75,7 +75,7 @@ private struct ConfirmScreen: View {
       Text(kioskText("Continue only if the code came from your church."))
     } actions: {
       Button(kioskText("Connect")) { model.connect(link) }.mainButton()
-      Button(kioskText("Cancel"), role: .cancel) { model.startOver() }
+      Button(kioskText("Cancel"), role: .cancel) { model.cancel() }
     }
   }
 }
@@ -102,7 +102,7 @@ private struct SignInScreen: View {
     }
     .navigationTitle(kioskText("Sign in to %@", kiosk.name))
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar { Button(kioskText("Cancel"), role: .cancel) { model.startOver() } }
+    .toolbar { Button(kioskText("Cancel"), role: .cancel) { model.cancel() } }
   }
   private func signIn() {
     guard !username.isEmpty, !password.isEmpty else { return }

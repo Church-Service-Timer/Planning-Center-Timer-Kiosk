@@ -38,6 +38,8 @@ private struct CameraView: UIViewRepresentable {
     let capture = AVCaptureSession()
     let queue = DispatchQueue(label: "servicetimer.camera")
     var found: ((String) -> Void)?
+    var rotation: AVCaptureDevice.RotationCoordinator?
+    var turning: NSKeyValueObservation?
     func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection) {
       guard let text = objects.lazy.compactMap({ ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue }).first else { return }
       // The same code arrives many times a second.
@@ -60,6 +62,14 @@ private struct CameraView: UIViewRepresentable {
     if let layer = view.layer as? AVCaptureVideoPreviewLayer {
       layer.session = reader.capture
       layer.videoGravity = .resizeAspectFill
+      let rotation = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: layer)
+      reader.rotation = rotation
+      reader.turning = rotation.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) { [weak layer] rotation, _ in
+        let angle = rotation.videoRotationAngleForHorizonLevelPreview
+        DispatchQueue.main.async {
+          if let connection = layer?.connection, connection.isVideoRotationAngleSupported(angle) { connection.videoRotationAngle = angle }
+        }
+      }
     }
     reader.queue.async { [capture = reader.capture] in capture.startRunning() }
     return view
