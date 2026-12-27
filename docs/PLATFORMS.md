@@ -16,7 +16,7 @@ Related: [SETUP.md](SETUP.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [README](../R
 | macOS 14 or later | SwiftUI app | SwiftUI app |
 | Apple TV | SwiftUI app | |
 | Android TV | Android app | |
-| iPhone, Android | | Flutter app with watch companions |
+| iPhone, Android | | Flutter app with watch companions, and an [App Clip](../mobile/README.md#app-clip) for iPhone |
 
 A computer with a screen, keyboard and pointer can be set up and operated
 locally. To run a TV as a kiosk, have a phone ready for first setup and

@@ -30,7 +30,7 @@ function* sources(dir) {
   }
 }
 
-const dirs = ['macos/Controls', 'macos/Kiosk', 'macos/Remote', 'apple/Shared'];
+const dirs = ['macos/Controls', 'macos/Kiosk', 'macos/Remote', 'apple/Shared', 'mobile/ios/ServiceTimerClip'];
 const swift = dirs.flatMap(dir => [...sources(dir)]);
 const es = strings('macos/Controls/es.lproj/Kiosk.strings');
 

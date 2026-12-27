@@ -9,6 +9,9 @@ on:
       - 'tv-host/**'
       - 'server/**'
       - 'design/**'
+      # The App Clip uses these.
+      - 'macos/Controls/**'
+      - 'apple/Shared/**'
       - 'package*.json'
       - '.github/workflows/mobile.yml'
   pull_request:
@@ -124,6 +127,14 @@ jobs:
         working-directory: mobile
       - run: flutter build ios --release --no-codesign
         working-directory: mobile
+      # Apple's limit for an App Clip that opens from a code is 15 MB.
+      - name: Check the App Clip
+        run: |
+          clip=mobile/build/ios/iphoneos/Runner.app/AppClips/ServiceTimerClip.app
+          test -s "$clip/ServiceTimerClip"
+          size="$(du -sk "$clip" | cut -f1)"
+          echo "App Clip: $size KB"
+          test "$size" -lt 15000
 
   tv-screens:
     name: Android TV screens

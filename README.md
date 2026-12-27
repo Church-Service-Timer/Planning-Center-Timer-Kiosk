@@ -84,7 +84,7 @@ may take longer to report the error.
 - **More screens:** a TV can [follow another kiosk](docs/TV.md#follow-another-kiosk).
 - **On Linux with HDMI-CEC:** TV on and off, TV on by itself before the next service or
   rehearsal, and a restart schedule.
-- **Phone extras:** watch apps, lock-screen countdowns, widgets, reminders and a
+- **Phone extras:** an iPhone [App Clip](mobile/README.md#app-clip), watch apps, lock-screen countdowns, widgets, reminders and a
   rehearsal mode. See [mobile/README.md](mobile/README.md).
 
 ## Security

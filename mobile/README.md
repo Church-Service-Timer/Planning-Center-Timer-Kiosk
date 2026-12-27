@@ -42,7 +42,7 @@ The **Store uploads** workflow (`.github/workflows/stores.yml`) builds, signs an
 
 | App | Goes to |
 | --- | --- |
-| iPhone, with its widget and watch app | TestFlight, one internal group and, if set, one external group |
+| iPhone, with its widget, watch app and App Clip | TestFlight, one internal group and, if set, one external group |
 | Apple TV | The same |
 | Mac remote | The same groups as the iPhone app. Both are one app at Apple |
 | Mac kiosk | The same groups as the Apple TV app. Both are one app at Apple |
@@ -65,7 +65,7 @@ Each store needs only its own keys. To turn uploads on, create an environment na
 | `GOOGLE_SERVICE_ACCOUNT` | JSON key of a service account that may release to testing tracks |
 | `APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD` | The Apple Distribution certificate as a `.p12` file |
 | `APPLE_INSTALLER_BASE64`, `APPLE_INSTALLER_PASSWORD` | The Mac installer certificate (`MAC_INSTALLER_DISTRIBUTION`) as a `.p12` file |
-| `APPLE_PROFILES_BASE64` | A zip of the App Store profiles for the iPhone app, its widget, the watch app and the TV app |
+| `APPLE_PROFILES_BASE64` | A zip of the App Store profiles for the iPhone app, its widget, the watch app, the [App Clip](#app-clip) and the TV app. Make the App Clip's App ID first, as a part of the iPhone app's, and then the iPhone app's profile again |
 | `APPLE_MAC_PROFILES_BASE64` | The same for both Mac apps. One secret would be too small for all |
 | `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID`, `APP_STORE_PRIVATE_KEY` | An App Store Connect API key |
 
@@ -97,6 +97,21 @@ If Android cannot start a Bluetooth connection, the phone reports the failure im
 If Android reports a failed Bluetooth write, the phone closes that link. Stay beside the kiosk and try again. The next request opens a new connection. The phone does not resend the failed request by itself.
 
 The tests cover the bridge with a fake radio and real TLS, and every step with fake kiosks. `tool/computer_contract_test.dart` runs each way against the real kiosk code, with stand-ins for its radios. The two native bridges can only be compiled on a runner. Test them with a phone and a Linux kiosk before a release.
+
+## App Clip
+
+The iPhone app contains an App Clip, a small native app that runs a timer without installing anything. The target is `ios/ServiceTimerClip`. It uses the connection, sign-in and timer code of the Mac remote in `macos/Controls`, so a change there reaches both.
+
+- **What it does:** scan the code on a kiosk's screen and sign in with Planning Center or a kiosk account. Then start, pause, move between items, load a saved service, undo, hold in an emergency and take control. Roles work as in the app.
+- **What needs the app:** setting up a new kiosk, network setup, importing plans, settings and everything on the lock screen or a watch. Apple gives App Clips no Bonjour, so it cannot list kiosks either.
+- **It remembers one kiosk**, until its session ends or someone signs out. iOS deletes an App Clip and its data when it is not used for a while.
+- It needs iOS 17 and is in English and Spanish.
+
+These links open it. Without a kiosk in it, the link only opens the App Clip:
+
+`https://appclip.apple.com/id?p=com.paperboypaddy.servicetimer.Clip&address=…&id=…`
+
+`address` and `id` are those of the [pairing code](../docs/ACCOUNTS.md#pairing). The App Clip shows the address and asks before it connects. Never put a `setupToken` in such a link: a phone without App Clips sends the whole link to Apple's website, and the App Clip refuses it. Apple's links work only once the app is public in the App Store. Until then, run the target from Xcode with the link in the `_XCAppClipURL` environment variable.
 
 ## Architecture
 
