@@ -74,9 +74,9 @@ public final class HostSocketsTest {
             if (extra.getInputStream().read() != -1) throw new AssertionError("The extra connection stayed open");
             served.get(0).getOutputStream().close();
             if (!served.get(0).isClosed()) throw new AssertionError("Closing output left the socket open");
-            served.get(0).close(); // Closing twice frees one place only.
             phones.add(new Socket(InetAddress.getLoopbackAddress(), host.getLocalPort()));
             served.add(host.accept());
+            served.get(0).close(); // Closing twice frees one place only.
             phones.add(new Socket(InetAddress.getLoopbackAddress(), host.getLocalPort()));
             try {
                 host.accept();
