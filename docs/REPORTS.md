@@ -5,8 +5,9 @@ where the app fails. The project's own code does this. There is no Firebase and
 no other analytics library.
 
 > [!NOTE]
-> `tv-host/reports-url.js` holds the address for the reports. It is empty now.
-> While it is empty, no kiosk sends anything and the settings stay hidden.
+> `tv-host/reports-url.js` holds the address for the reports:
+> `https://reports.churchservicetimer.com/v1`. Releases up to 2026.12.2700-beta
+> have none, so they send nothing. A build with an empty address also hides the settings.
 
 ## Choices
 
@@ -72,16 +73,19 @@ arrive in a minute.
 Anyone can send made-up reports to a public address. Do not treat the numbers as
 exact.
 
-### Put it online
+### Publish a change
 
-This publishes a service, so the owner decides when.
+It runs at `reports.churchservicetimer.com`. The owner decides when to publish a change.
 
-1. In `cloudflare/reports`, run `npx wrangler deploy`. Use a custom domain if the
-   address should survive a change of account.
-2. Put the address with `/v1` at the end in `tv-host/reports-url.js`.
-3. Update the privacy answers in App Store Connect and Google Play: anonymous
-   usage and crash data, not linked to a person and not used for tracking.
-4. Publish a release. Kiosks with older versions keep sending nothing.
+1. Set `CLOUDFLARE_ACCOUNT_ID` to the account that has the domain.
+2. In `cloudflare/reports`, run `npx wrangler deploy`.
+
+Kiosks keep the address of their release, so never move it. Someone who runs their
+own copy changes the address in `wrangler.jsonc` and in `tv-host/reports-url.js`.
+
+Before the first release with reports, update the privacy answers in App Store
+Connect and Google Play: anonymous usage and crash data, not linked to a person
+and not used for tracking.
 
 To stop all kiosks, delete the Worker. They go on without it.
 

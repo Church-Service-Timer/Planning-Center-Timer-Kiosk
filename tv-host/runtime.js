@@ -17,7 +17,8 @@ function formRequest(path, values) {
 // address: the release apps never set either value.
 function reporting() {
   const synthetic = !process.env.TV_HOST_RELEASE && bridge.call('qaPco', {}) === true;
-  const url = !process.env.TV_HOST_RELEASE && (globalThis.TVNativeReportsUrl || (synthetic && 'https://reports.invalid/v1')) || require('./reports-url');
+  const changed = process.env.TV_HOST_RELEASE ? undefined : globalThis.TVNativeReportsUrl ?? (synthetic ? 'https://reports.invalid/v1' : undefined);
+  const url = changed ?? require('./reports-url');
   if (!url) {
     // Nobody could allow a report, so what a crash left behind goes away.
     try { bridge.call('reportsClear', {}); } catch { /* The next start tries again. */ }

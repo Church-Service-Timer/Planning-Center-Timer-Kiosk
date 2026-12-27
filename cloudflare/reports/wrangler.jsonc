@@ -2,6 +2,9 @@
   "name": "service-timer-reports",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "reports.churchservicetimer.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   // Request logs would hold the address of each kiosk.
   "observability": { "enabled": false },
   "analytics_engine_datasets": [

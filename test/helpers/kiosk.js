@@ -144,7 +144,7 @@ function createKiosk({ config, cueHttp, device, commands = {}, pcoBase, services
   }
 
   function boot() {
-    const context = vm.createContext({ setTimeout, clearTimeout, TVNativeDemo: false, TVNativeDesktop: true, ...(reports && { TVNativeReportsUrl: REPORTS }),
+    const context = vm.createContext({ setTimeout, clearTimeout, TVNativeDemo: false, TVNativeDesktop: true, TVNativeReportsUrl: reports ? REPORTS : '',
       TVNative: { run, cueHttp, call: nativeCalls({ storage, identity, elapsedMs, other: method => {
         if (method === 'device') return info;
         if (method === 'uptime') return cards.uptime;

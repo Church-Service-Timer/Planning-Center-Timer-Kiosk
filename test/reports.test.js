@@ -160,18 +160,20 @@ test('only an administrator sees and changes the choice', async () => {
   }
 });
 
+test('the address for reports is the one that the receiver has', () => {
+  const worker = fs.readFileSync(path.join(__dirname, '../cloudflare/reports/wrangler.jsonc'), 'utf8');
+  assert.equal(url, `https://${/"pattern": "([^"]+)"/.exec(worker)[1]}/v1`);
+});
+
 test('a kiosk without an address for reports offers and asks nothing', async () => {
   const kiosk = createKiosk({ config: admin });
   const host = kiosk.boot();
-  if (!url) {
-    assert.equal((await host.local('state')).data.reports, undefined);
-    assert.equal((await host.local('reports', { usage: false })).status, 404);
-    assert.equal(kiosk.storage.has('reports.url'), false);
-    kiosk.storage.set('crash', 'left');
-    kiosk.boot();
-    assert.equal(kiosk.storage.has('crash'), false);
-  }
-  assert.match(url, /^(?:https:\/\/[a-z0-9.-]+\/v1)?$/);
+  assert.equal((await host.local('state')).data.reports, undefined);
+  assert.equal((await host.local('reports', { usage: false })).status, 404);
+  assert.equal(kiosk.storage.has('reports.url'), false);
+  kiosk.storage.set('crash', 'left');
+  kiosk.boot();
+  assert.equal(kiosk.storage.has('crash'), false);
 });
 
 test('an error keeps its place in the program and loses its message', () => {
