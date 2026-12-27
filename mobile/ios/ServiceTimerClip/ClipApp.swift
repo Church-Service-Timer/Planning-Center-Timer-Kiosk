@@ -40,6 +40,11 @@ struct ClipView: View {
   }
 }
 
+private extension View {
+  /// Dark text, because the accent color is light.
+  func mainButton() -> some View { buttonStyle(.borderedProminent).foregroundStyle(KioskColors.onAccent).controlSize(.large) }
+}
+
 private struct StartScreen: View {
   let model: ClipModel
   @State private var scanning = false
@@ -50,7 +55,7 @@ private struct StartScreen: View {
     } description: {
       Text(kioskText("Scan the code on the kiosk's screen to run its timer. Your phone must use the same network."))
     } actions: {
-      Button(kioskText("Scan kiosk code"), systemImage: "qrcode.viewfinder") { scanning = true }.buttonStyle(.borderedProminent)
+      Button(kioskText("Scan kiosk code"), systemImage: "qrcode.viewfinder") { scanning = true }.mainButton()
       if let link = model.retry { Button(kioskText("Try Again")) { model.connect(link) } }
     }
     .foregroundStyle(KioskColors.text, KioskColors.muted)
@@ -69,7 +74,7 @@ private struct ConfirmScreen: View {
       Text(link.addresses.compactMap(\.host).joined(separator: "\n")).monospaced()
       Text(kioskText("Continue only if the code came from your church."))
     } actions: {
-      Button(kioskText("Connect")) { model.connect(link) }.buttonStyle(.borderedProminent)
+      Button(kioskText("Connect")) { model.connect(link) }.mainButton()
       Button(kioskText("Cancel"), role: .cancel) { model.startOver() }
     }
   }
@@ -177,7 +182,7 @@ private struct TimerScreen: View {
       HStack(spacing: 12) {
         Button(kioskText("Back"), systemImage: "backward.fill") { session.step(-1) }.disabled(locked || timer.index <= 0)
         Button(timer.running ? kioskText("Pause") : kioskText("Start"), systemImage: timer.running ? "pause.fill" : "play.fill") { session.toggle() }
-          .buttonStyle(.borderedProminent).foregroundStyle(KioskColors.onAccent).disabled(locked)
+          .mainButton().disabled(locked)
         Button(kioskText("Next"), systemImage: "forward.fill") { session.step(1) }.disabled(locked || timer.index >= timer.items.count - 1)
       }.labelStyle(.iconOnly).font(.title2).controlSize(.large)
       HStack(spacing: 12) {
