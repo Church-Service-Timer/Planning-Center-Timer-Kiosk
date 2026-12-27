@@ -76,6 +76,8 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      - name: Test Android host helpers
+        run: bash mobile/android/test.sh
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

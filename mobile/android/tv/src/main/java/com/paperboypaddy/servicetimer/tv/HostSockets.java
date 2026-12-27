@@ -1,5 +1,6 @@
 package com.paperboypaddy.servicetimer.tv;
 
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -65,7 +66,14 @@ final class HostSockets extends ServerSocket {
                 @Override public void close() throws IOException { Client.this.close(); }
             };
         }
-        @Override public OutputStream getOutputStream() throws IOException { return socket.getOutputStream(); }
+        @Override public OutputStream getOutputStream() throws IOException {
+            return new FilterOutputStream(socket.getOutputStream()) {
+                @Override public void write(byte[] bytes, int from, int length) throws IOException {
+                    out.write(bytes, from, length);
+                }
+                @Override public void close() throws IOException { Client.this.close(); }
+            };
+        }
         @Override public InetAddress getInetAddress() { return socket.getInetAddress(); }
         @Override public void setSoTimeout(int timeout) throws java.net.SocketException { socket.setSoTimeout(timeout); }
         @Override public boolean isClosed() { return socket.isClosed(); }
