@@ -80,7 +80,8 @@ def kiosk(folder, setup):
     os.makedirs(folder, exist_ok=True)
     shutil.chown(folder, "kiosk", "kiosk")
     env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": folder, "SERVICE_TIMER_DATA": folder,
-           "SERVICE_TIMER_DEDICATED": "1", "SERVICE_TIMER_SETUP": setup, "SERVICE_TIMER_QA_WITHOUT": wired()}
+           "SERVICE_TIMER_DEDICATED": "1", "SERVICE_TIMER_SETUP": setup, "SERVICE_TIMER_QA_WITHOUT": wired(),
+           "SERVICE_TIMER_QA_SYNTHETIC_PCO": "1"}  # Also keeps its usage reports here.
     return spawn("kiosk", "setpriv", "--reuid=kiosk", "--regid=kiosk", "--init-groups", APP, "--headless", env=env)
 
 

@@ -63,8 +63,8 @@ Three rules keep the platforms alike:
   next service or rehearsal, and restarts the computer on a cron schedule.
 - **Linux commands** (`linux/src/host/commands.rs`) — the complete list of
   programs that the bundle may start. Never add a shell or a free argument.
-- **Reports** (`server/reports.js`) — anonymous usage and opt-in crash reports. Off until
-  `tv-host/reports-url.js` has an address. Never add a field that can name a church, a
+- **Reports** (`server/reports.js`) — anonymous usage and opt-in crash reports. They go
+  to the address in `tv-host/reports-url.js`. Never add a field that can name a church, a
   person, a service or a kiosk. See [REPORTS.md](docs/REPORTS.md).
 - **PCO importer** (`server/pco.js`) — Services v2 API, read-only. OAuth is the default
   everywhere. An API key from an older setup works until someone signs in. Tests replace `api.planningcenteronline.com` in their stand-in for the platform.
