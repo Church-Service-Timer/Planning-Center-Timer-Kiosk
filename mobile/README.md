@@ -23,7 +23,7 @@ Use the signed Play testing release on devices. Because its application ID match
 
 ## GitHub Android APKs
 
-Run **Android APK** from the repository’s **Actions** tab to download an installable debug APK from the run’s **Artifacts** section. Pull requests that change the workflow or mobile app also build the debug APK. Publishing a GitHub release or prerelease builds the phone APK from its tag and attaches `ServiceTimer-Android.apk` to that release.
+Run **Android APK** from the repository’s **Actions** tab to download an installable debug APK from the run’s **Artifacts** section. Pull requests that affect the Android build compile and check the unsigned release APK using the same build step as publishing. Publishing a GitHub release or prerelease builds the phone APK from its tag, signs it and attaches `ServiceTimer-Android.apk` to that release.
 
 Before publishing, configure these GitHub Actions repository secrets:
 

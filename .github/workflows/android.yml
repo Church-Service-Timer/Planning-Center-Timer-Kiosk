@@ -6,6 +6,10 @@ on:
     paths:
       - .github/workflows/android.yml
       - mobile/**
+      - tv-host/**
+      - server/**
+      - design/**
+      - 'package*.json'
   release:
     types: [published]
 
@@ -46,15 +50,19 @@ jobs:
         working-directory: mobile
         run: flutter pub get --enforce-lockfile
       - name: Build debug APK
-        if: github.event_name != 'release'
+        if: github.event_name == 'workflow_dispatch'
         working-directory: mobile
         run: |
           flutter build apk --debug --no-pub
           cp build/app/outputs/flutter-apk/app-debug.apk ServiceTimer-Android-debug.apk
       - name: Build release APK
-        if: github.event_name == 'release'
+        if: github.event_name == 'pull_request' || github.event_name == 'release'
         working-directory: mobile
-        run: flutter build apk --release --no-pub
+        # With --no-pub, Flutter keeps the plugin registrant from pub get,
+        # which includes the debug-only integration_test plugin.
+        run: |
+          flutter build apk --release
+          test -s build/app/outputs/flutter-apk/app-release.apk
       - name: Sign release APK
         if: github.event_name == 'release'
         working-directory: mobile
@@ -81,6 +89,7 @@ jobs:
             --out ServiceTimer-Android.apk "$RUNNER_TEMP/ServiceTimer-aligned.apk"
           "$tools/apksigner" verify ServiceTimer-Android.apk
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: ServiceTimer-Android
           path: mobile/ServiceTimer-Android*.apk
