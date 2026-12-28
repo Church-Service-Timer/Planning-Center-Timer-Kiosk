@@ -115,7 +115,8 @@ jobs:
 
   ios:
     name: Unsigned iOS build
-    runs-on: macos-latest
+    # GitHub rarely has a free Mac of the default kind.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
