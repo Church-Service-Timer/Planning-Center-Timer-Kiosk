@@ -185,6 +185,8 @@ try:
     ):
         page(name)
         look(expect)
+        if name == "This computer":
+            look("Send crash reports")
         picture(f"{number:02}-{name.lower().replace(' ', '-')}")
 
     # Save a cue without configuring a connection or sending anything.

@@ -641,4 +641,11 @@ const _korean = <String, String>{
   '1 second left': '1초 남음',
   '1 kiosk online': '온라인 키오스크 1대',
   '{count} kiosks online': '온라인 키오스크 {count}대',
+  'Help improve Service Timer': 'Service Timer 개선 돕기',
+  'Share anonymous usage': '익명 사용 정보 공유',
+  'Send crash reports': '오류 보고서 보내기',
+  'Once a day: the app version, the type of kiosk and which features are used. No names, no services and nothing that identifies this kiosk.':
+      '하루에 한 번 앱 버전, 키오스크 종류, 사용하는 기능을 보냅니다. 이름, 예배 정보 또는 이 키오스크를 식별하는 정보는 포함하지 않습니다.',
+  'When the kiosk app fails, send where in the app it happened. Names, services and messages are never included.':
+      '키오스크 앱에 오류가 발생하면 앱의 어느 부분에서 발생했는지 보냅니다. 이름, 예배 정보, 메시지는 포함하지 않습니다.',
 };

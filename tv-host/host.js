@@ -7,6 +7,7 @@ const { createPairing } = require('../server/pairing-session');
 const { localizeError } = require('../server/language');
 const { displaySnapshot } = require('../server/display-view');
 const { mountControl } = require('../server/timer-control');
+const { createReports } = require('../server/reports');
 const mountTimer = require('../server/timer');
 const pco = require('../server/pco');
 const auth = require('../server/auth');
@@ -17,7 +18,8 @@ const sampleSunday = { id: 'sample-sunday', serviceId: '12', serviceTypeId: '1',
 // calls display() directly so no uncredentialed display route is needed.
 // `desktop` kiosks also have a settings window, which calls dispatchLocal().
 // `linux` adds what a Linux kiosk manages itself (see linux/index.js).
-function createHost({ store, credentials, tokens, randomToken, challenge, equal, fingerprint, symbols, now = Date.now, elapsedMs = now, fingerprintHex, configPath, cueHttp, demo = false, desktop = false, linux = null }) {
+// `reporting` sends usage and crash reports, where that is set up.
+function createHost({ store, credentials, tokens, randomToken, challenge, equal, fingerprint, symbols, now = Date.now, elapsedMs = now, fingerprintHex, configPath, cueHttp, demo = false, desktop = false, linux = null, reporting = null }) {
   let config = store.load() || { admin: null, operators: [], services: [] };
   if (demo) config = { ...config, services: [sampleSunday] };
   const routes = new Map();
@@ -133,12 +135,19 @@ function createHost({ store, credentials, tokens, randomToken, challenge, equal,
     const viewer = req.actor.role === 'viewer';
     const services = viewer ? config.services.filter(service => service.id === activeServiceId) : config.services;
     res.json({ services: services.map(({ cues, ...service }) => service), adminConfigured: !!config.admin, activeServiceId, timerRevision: timer.revision(), kiosk: { connected: connected() },
-      capabilities, ...(!viewer && device?.state()) });
+      capabilities, ...(!viewer && device?.state()), ...(reports && req.actor.role === 'admin' && { reports: reports.settings() }) });
   });
   api.get('/api/health', (req, res) => res.json({ ok: true, kiosk: { connected: connected() } }));
   api.get('/api/tv/status', (req, res) => res.json({ supported: true, connected: true, power: 'on' }));
   const device = linux?.mount(api, { config: () => config, save: changes => save({ ...config, ...changes }),
     credential: host.credential, connected, claimed: () => !!config.admin });
+  const reports = !demo && reporting ? createReports({ api, now, elapsedMs, native: reporting, send: reporting.send,
+    config: () => config, save: changes => save({ ...config, ...changes }),
+    // Android TV answers nobody while it waits for the internet.
+    ready: () => !reporting.blocks || !timer.active(),
+    facts: () => ({ language: globalThis.TVNativeLanguage === 'es' ? 'es' : 'en', displays: (config.nativeDisplays || []).length,
+      planningCenter: pcoConnected, cues: config.services.some(service => service.cues?.length), singleController: config.singleController === true }),
+  }) : null;
   api.post('/api/deselect', (req, res) => {
     if (staleTimer(req, res)) return;
     if (!timer.close(req.actor)) return res.status(409).json({ error: 'Release emergency hold first.', code: 'held' });
@@ -177,6 +186,7 @@ function createHost({ store, credentials, tokens, randomToken, challenge, equal,
         return response(409, { code: 'control_required', error: 'Take control of the timer before making this change.' });
       }
       await route(req, res);
+      if (key === 'POST /api/timer' && body?.action === 'load' && result.status === 200) reports?.loaded();
       // Sign-in, disconnect and an expired grant all change the TV screen.
       if (!demo && req.path.startsWith('/pco/')) {
         // Status, finish and disconnect already read the native credential
@@ -188,6 +198,7 @@ function createHost({ store, credentials, tokens, randomToken, challenge, equal,
     } catch (error) {
       if (error instanceof SetupError) return response(error.status, { error: error.message, ...(error.code && { code: error.code }) });
       if (error instanceof pco.PcoError) return response(502, { error: error.message, code: error.code });
+      reports?.failed(error);
       return response(502, { error: 'Could not complete the kiosk request.' });
     }
   }
@@ -249,8 +260,10 @@ function createHost({ store, credentials, tokens, randomToken, challenge, equal,
   }
   async function refresh() {
     timer.syncClock();
-    if (!demo) await setup.credential();
-    await pcoStatus();
+    try {
+      if (!demo) await setup.credential();
+      await pcoStatus();
+    } finally { await reports?.run(); }
   }
   return { dispatch, dispatchLocal, display, demoAction, cueTick: timer.cueTick, refresh, tick,
     watch: async () => { await device?.network.watch(); }, pcoStatus };

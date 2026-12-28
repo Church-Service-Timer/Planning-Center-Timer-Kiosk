@@ -345,5 +345,10 @@
   "Timeout": "Se agotó el tiempo para iniciar sesión. Vuelve a intentarlo.",
   "SignInIncomplete": "No se completó el inicio de sesión en Planning Center. Vuelve a intentarlo.",
   "InvalidUrl": "La URL de inicio de sesión de Planning Center no es válida.",
-  "InvalidParameters": "Los parámetros de inicio de sesión de Planning Center no son válidos."
+  "InvalidParameters": "Los parámetros de inicio de sesión de Planning Center no son válidos.",
+  "ReportsHeading": "Ayuda a mejorar Service Timer",
+  "ShareUsage": "Compartir datos de uso anónimos",
+  "SendCrashes": "Enviar informes de errores",
+  "ShareUsageDescription": "Una vez al día: la versión de la app, el tipo de quiosco y las funciones que se usan. Sin nombres, sin servicios y sin nada que identifique este quiosco.",
+  "SendCrashesDescription": "Cuando la app del quiosco falla, envía en qué parte de la app ocurrió. Nunca incluye nombres, servicios ni mensajes."
 }

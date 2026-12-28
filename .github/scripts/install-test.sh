@@ -24,7 +24,8 @@ if [[ -n "$(ss -Hltn 'sport = :443')" ]]; then legacy_port=944; fi
 printf ':%s {\n  reverse_proxy 127.0.0.1:3001\n}\n' "$legacy_port" > /etc/caddy/Caddyfile
 # A synthetic account; the hash belongs to no real password.
 cat > /var/lib/kiosk/config.json <<'JSON'
-{ "admin": { "username": "owner", "passwordHash": "$2b$10$abcdefghijklmnopqrstuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu" }, "services": [] }
+{ "admin": { "username": "owner", "passwordHash": "$2b$10$abcdefghijklmnopqrstuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu" }, "services": [],
+  "reports": { "usage": false } }
 JSON
 printf 'KIOSK_PI_SETUP=0\n' > /var/lib/kiosk/.install-env
 printf '[Service]\nExecStart=/bin/sleep infinity\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/kiosk-control.service

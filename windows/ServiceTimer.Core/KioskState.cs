@@ -7,6 +7,8 @@ public sealed record UpcomingPlan(string Id, string Group, string Title, string 
 {
     public string Name => string.Join(" · ", new[] { Group, Title }.Where(text => text != ""));
 }
+/// <summary>What a kiosk may send. See docs/REPORTS.md.</summary>
+public sealed record ReportSettings(bool Usage, bool Crashes);
 public sealed record PlanningCenterStatus(bool Connected, string? Organization, bool LegacyKey);
 
 /// <summary>GET /api/state and pco/status, which every control page shares.</summary>
@@ -16,6 +18,8 @@ public sealed record KioskState(IReadOnlyList<SavedService> Services, string? Ac
     public static readonly KioskState Empty = new([], null, false, true, true, false);
     public bool SupportsCues { get; init; }
     public string? TimerRevision { get; init; }
+    /// <summary>Null for anyone but an administrator, and on kiosks that send no reports.</summary>
+    public ReportSettings? Reports { get; init; }
 
     public static async Task<KioskState> LoadAsync(IKioskConnection kiosk, CancellationToken cancel = default)
     {
@@ -25,7 +29,8 @@ public sealed record KioskState(IReadOnlyList<SavedService> Services, string? Ac
             [.. data.List("services").Select(item => new SavedService(item.Text("id") ?? "", item.Text("name") ?? "", item.Text("serviceId") ?? ""))],
             data.Text("activeServiceId"), data.Flag("adminConfigured"),
             able.Number("nativeHost") == 1, able.Number("pcoOAuth") == 1, able.Number("demoHost") == 1)
-            { SupportsCues = able.Number("cues") == 1, TimerRevision = data.Text("timerRevision") };
+            { SupportsCues = able.Number("cues") == 1, TimerRevision = data.Text("timerRevision"),
+              Reports = data.Child("reports") is { } reports ? new ReportSettings(reports.Flag("usage"), reports.Flag("crashes")) : null };
     }
 
     // Built from the state on screen before opening a confirmation dialog.
